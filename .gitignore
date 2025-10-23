@@ -1,0 +1,6 @@
+PYTHON_BASICS.md
+.venv/
+.vscode/
+.idea
+output/
+__pycache__/
