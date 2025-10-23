@@ -4,7 +4,6 @@
 """
 
 import os                                               # Модуль для работы с путями и файлами
-import sys                                              # Системные функции и параметры
 from typing import Tuple, Optional                      # Типы для аннотаций
 import yt_dlp                                           # Библиотека для скачивания видео с YouTube
 from interfaces import IDownloader                      # Импортируем интерфейс загрузчика
@@ -82,15 +81,15 @@ class YouTubeDownloader(IDownloader):
 
         video_opts = {                                  # Настройки для скачивания видео
             **self._common_opts,                        # Распаковываем общие настройки
-            'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',  # Формат: лучшее видео+аудио
+            'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best',  # Лучшее видео mp4 + аудио m4a, или лучший готовый формат
+            'merge_output_format': 'mp4',               # Автоматически объединяем потоки в MP4
             'outtmpl': os.path.join(output_folder, 'video.%(ext)s'),  # Шаблон имени выходного файла
         }
 
         with yt_dlp.YoutubeDL(video_opts) as ydl:       # Создаем объект YoutubeDL с настройками
-            info = ydl.extract_info(url, download=True) # Извлекаем инфо и скачиваем видео
+            info = ydl.extract_info(url, download=True) # Извлекаем инфо и скачиваем видео (yt-dlp автоматически объединяет потоки)
             video_title = info.get('title', 'video')    # Получаем название видео из метаданных
-            ext = info.get('ext', 'mp4')                # Получаем расширение файла
-            video_file = os.path.join(output_folder, f"video.{ext}")  # Формируем полный путь к файлу
+            video_file = os.path.join(output_folder, "video.mp4")  # Формируем полный путь к файлу (всегда mp4)
 
         print(f"✓ Видео сохранено: {video_file}")       # Подтверждаем успешное сохранение
         return video_file, video_title                  # Возвращаем путь к файлу и название

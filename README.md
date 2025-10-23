@@ -29,17 +29,49 @@
 
 ## Установка
 
+### ⚠️ ВАЖНО: Если возникла ошибка с зависимостями
+
+При ошибке типа "pip's dependency resolver does not currently take into account..." выполните:
+
+**Windows:**
+```bash
+fix_dependencies.bat
+```
+
+**Linux/Mac:**
+```bash
+chmod +x fix_dependencies.sh
+./fix_dependencies.sh
+```
+
+Или смотрите подробную инструкцию: [FIX_DEPENDENCIES.md](FIX_DEPENDENCIES.md)
+
+---
+
 ### 1. Установите зависимости
 
 ```bash
-pip install yt-dlp openai-whisper
+pip install -r requirements.txt
+```
+
+Или вручную:
+```bash
+pip install yt-dlp openai-whisper "numpy>=1.20.0,<2.0.0"
 ```
 
 ### 2. Убедитесь, что FFmpeg установлен
 
-FFmpeg уже установлен на вашей системе ✅
+FFmpeg необходим для объединения видео и аудио потоков.
 
-Если нет, скачайте с <https://ffmpeg.org/download.html> и добавьте в PATH
+**Проверка:**
+```bash
+ffmpeg -version
+```
+
+**Установка:**
+- **Windows**: Скачайте с https://www.gyan.dev/ffmpeg/builds/ и добавьте в PATH
+- **Linux**: `sudo apt install ffmpeg`
+- **macOS**: `brew install ffmpeg`
 
 ## Использование
 

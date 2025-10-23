@@ -90,15 +90,15 @@ def download_youtube_video(youtube_url, output_folder=".", keep_video=True, keep
             print("\n[1/2] Скачивание видео с аудио...")                        # Выводим сообщение о начале скачивания видео
             video_opts = {                                                       # Создаем новый словарь с настройками для скачивания видео
                 **common_opts,                                                   # Оператор ** - распаковка словаря, копируем все ключи из common_opts
-                'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',  # Выбираем лучшее видео mp4 + лучшее аудио, либо лучший готовый формат
+                'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best',         # Лучшее видео mp4 + аудио m4a, или лучший готовый формат
+                'merge_output_format': 'mp4',                                    # Автоматически объединяем потоки в MP4
                 'outtmpl': os.path.join(output_folder, 'video.%(ext)s'),        # Шаблон имени выходного файла - путь к папке + 'video' + расширение файла
             }                                                                    # Закрываем словарь video_opts
 
             with yt_dlp.YoutubeDL(video_opts) as ydl:                           # Оператор with - создает объект YoutubeDL и автоматически закрывает его после использования
-                info = ydl.extract_info(youtube_url, download=True)             # Вызываем метод extract_info - скачиваем видео и получаем информацию о нем
+                info = ydl.extract_info(youtube_url, download=True)             # Вызываем метод extract_info - скачиваем видео (yt-dlp автоматически объединяет потоки)
                 video_title = info.get('title', 'video')                        # Извлекаем название видео из словаря info (если нет названия, используем 'video')
-                ext = info.get('ext', 'mp4')                                     # Извлекаем расширение файла из словаря info (если нет, используем 'mp4')
-                video_file = os.path.join(output_folder, f"video.{ext}")        # Формируем полный путь к файлу: папка + имя файла (например 'output/video.mp4')
+                video_file = os.path.join(output_folder, "video.mp4")           # Формируем полный путь к файлу (всегда mp4 после слияния)
 
             print(f"✓ Видео сохранено: {video_file}")                           # Выводим сообщение об успешном сохранении видео
 
