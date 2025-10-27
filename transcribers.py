@@ -4,7 +4,7 @@
 """
 
 import whisper                                          # Библиотека OpenAI Whisper для распознавания речи
-from typing import Optional                             # Тип для опциональных значений
+from typing import Optional, Dict, Any, List            # Типы для аннотаций
 from interfaces import ITranscriber                     # Импортируем интерфейс транскрибатора
 from models import TranscriptionResult                  # Импортируем модель результата транскрибации
 
@@ -16,15 +16,15 @@ class WhisperTranscriber(ITranscriber):
     Использует Singleton pattern для модели (ленивая инициализация)
     """
 
-    def __init__(self, model_size: str = "base"):
+    def __init__(self, model_size: str = "base") -> None:
         """
         Инициализация транскрибатора
 
         Args:
             model_size: Размер модели Whisper (tiny, base, small, medium, large)
         """
-        self._model_size = model_size                   # Сохраняем размер модели
-        self._model = None                              # Ленивая загрузка модели (Lazy Loading pattern)
+        self._model_size: str = model_size              # Сохраняем размер модели
+        self._model: Optional[whisper.Whisper] = None   # Ленивая загрузка модели (Lazy Loading pattern)
 
     def transcribe(self, audio_file: str, language: Optional[str] = None) -> TranscriptionResult:
         """
@@ -61,10 +61,10 @@ class WhisperTranscriber(ITranscriber):
         print(f"\nЗагрузка модели Whisper '{self._model_size}'...")  # Информируем о загрузке
         self._model = whisper.load_model(self._model_size)  # Загружаем модель указанного размера
 
-    def _prepare_options(self, language: Optional[str]) -> dict:
+    def _prepare_options(self, language: Optional[str]) -> Dict[str, Any]:
         """Подготавливает параметры для транскрибации"""
         # Проверка поддерживаемых языков
-        supported_languages = ["ru", "en", None, "auto"]  # Список поддерживаемых языков
+        supported_languages: List[Optional[str]] = ["ru", "en", None, "auto"]  # Список поддерживаемых языков
         if language not in supported_languages:         # Проверяем язык
             raise ValueError(f"Язык '{language}' не поддерживается. "  # Выбрасываем исключение
                            f"Используйте: ru, en или auto")
@@ -73,11 +73,11 @@ class WhisperTranscriber(ITranscriber):
         if language == "auto":                          # Если выбрано автоопределение
             language = None                             # Заменяем "auto" на None
 
-        lang_name = self._get_language_name(language)   # Получаем читаемое название языка
+        lang_name: str = self._get_language_name(language)   # Получаем читаемое название языка
         print(f"Язык: {lang_name}")                     # Выводим язык
 
         # Параметры транскрипции
-        options = {                                     # Создаем словарь параметров
+        options: Dict[str, Any] = {                     # Создаем словарь параметров
             "task": "transcribe",                       # Задача: транскрибация (не перевод)
             "verbose": False,                           # Не выводить подробную информацию
         }
@@ -101,9 +101,9 @@ class WhisperTranscriber(ITranscriber):
             return language                             # Возвращаем код языка как есть
 
     @staticmethod
-    def _check_language(result: dict) -> None:
+    def _check_language(result: Dict[str, Any]) -> None:
         """Проверяет определенный язык и выводит предупреждение если нужно"""
-        detected_lang = result.get("language", "unknown")  # Получаем определенный язык из результата
+        detected_lang: str = result.get("language", "unknown")  # Получаем определенный язык из результата
         if detected_lang not in ["ru", "en"]:           # Если язык не русский и не английский
             print(f"\n⚠ Внимание: Обнаружен язык '{detected_lang}', "  # Выводим предупреждение
                   f"который не является русским или английским.")
@@ -111,9 +111,9 @@ class WhisperTranscriber(ITranscriber):
                   "Рекомендуется использовать видео на русском или английском языке.")
 
     @staticmethod
-    def _create_result(result: dict) -> TranscriptionResult:
+    def _create_result(result: Dict[str, Any]) -> TranscriptionResult:
         """Создает объект TranscriptionResult из результата Whisper"""
-        duration = result["segments"][-1]["end"] if result["segments"] else 0  # Получаем длительность из последнего сегмента
+        duration: float = result["segments"][-1]["end"] if result["segments"] else 0  # Получаем длительность из последнего сегмента
 
         return TranscriptionResult(                     # Создаем объект результата
             text=result["text"],                        # Полный текст транскрипции

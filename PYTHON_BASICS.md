@@ -812,10 +812,16 @@ print(result.get_word_count())              # 2
 
 ## Type Hints
 
-Type hints - подсказки типов для переменных, параметров и возвращаемых значений.
+Type hints (аннотации типов) - подсказки типов для переменных, параметров и возвращаемых значений. Они помогают:
+- Понять, какие типы данных ожидает/возвращает функция
+- Обнаружить ошибки до запуска программы (с помощью линтеров)
+- Улучшить автодополнение в IDE
+- Сделать код более читаемым и понятным
+
+### Простые типы
 
 ```python
-from typing import List, Dict, Optional, Tuple, Union
+from typing import List, Dict, Optional, Tuple, Union, Any
 
 # Простые типы
 def greet(name: str) -> str:                # name - строка, возвращает строку
@@ -824,6 +830,7 @@ def greet(name: str) -> str:                # name - строка, возвра�
 age: int = 25                               # age - целое число
 price: float = 19.99                        # price - число с плавающей точкой
 is_active: bool = True                      # is_active - булево значение
+config: Dict[str, Any] = {}                 # config - словарь с любыми значениями
 
 # List (список)
 numbers: List[int] = [1, 2, 3, 4, 5]        # Список целых чисел
@@ -835,14 +842,24 @@ person: Dict[str, int] = {                  # Ключи - str, значения
     "height": 180
 }
 
+settings: Dict[str, Any] = {                # Any - любой тип значения
+    "quiet": False,
+    "format": "best",
+    "timeout": 30
+}
+
 # Optional (может быть None)
 def find_user(id: int) -> Optional[str]:    # Возвращает str или None
     if id == 1:
         return "Иван"
     return None
 
+video_file: Optional[str] = None            # Может быть строка или None
+audio_file: Optional[str] = "audio.mp3"     # Может быть строка или None
+
 # Tuple (кортеж)
 coordinates: Tuple[int, int] = (10, 20)     # Кортеж из двух int
+result: Tuple[str, Optional[str], VideoInfo]  # Кортеж из разных типов
 
 # Union (несколько типов)
 def process(value: Union[int, str]) -> str: # value может быть int или str
@@ -858,6 +875,42 @@ def download_video(
         "url": url,
         "status": "downloaded"
     }
+```
+
+### Аннотации для атрибутов класса
+
+```python
+class Statistics Observer:
+    """Наблюдатель для сбора статистики"""
+
+    def __init__(self) -> None:
+        # Аннотируем атрибуты экземпляра
+        self.total_videos: int = 0              # Общее количество видео
+        self.processed_videos: int = 0          # Успешно обработанных
+        self.failed_videos: int = 0             # Количество ошибок
+        self.total_duration: float = 0.0        # Общая длительность
+        self.total_words: int = 0               # Общее количество слов
+
+# С аннотациями сразу понятно, какие типы у атрибутов!
+```
+
+### Аннотации для переменных в функциях
+
+```python
+def process_single_video(url: str, index: int, total: int) -> ProcessingResult:
+    """Обрабатывает одно видео"""
+
+    # Аннотируем локальные переменные
+    audio_file: str                             # Путь к аудио
+    video_file: Optional[str]                   # Путь к видео (может отсутствовать)
+    video_info: VideoInfo                       # Информация о видео
+
+    audio_file, video_file, video_info = download_video(url)
+
+    output_folder: str = create_folder(video_info.title)
+    transcription: TranscriptionResult = transcribe(audio_file)
+
+    return ProcessingResult(...)
 ```
 
 ### Примеры из проекта

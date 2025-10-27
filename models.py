@@ -1,61 +1,169 @@
 """
 Модели данных для проекта YouTube to Text Converter
-Использует dataclass для удобного создания классов данных
+
+Этот файл содержит классы данных (Data Transfer Objects - DTO),
+которые используются для передачи информации между различными частями программы.
+
+Использует декоратор @dataclass для автоматического создания методов __init__, __repr__ и т.д.
 """
 
-from dataclasses import dataclass
-from typing import Optional, List, Dict
+# ============================================================================
+# ИМПОРТЫ
+# ============================================================================
+
+from dataclasses import dataclass                       # Декоратор для создания классов данных
+from typing import Optional, List, Dict                 # Типы для аннотаций
 
 
-@dataclass
+# ============================================================================
+# КЛАСС: VideoInfo (Информация о видео)
+# ============================================================================
+
+@dataclass                                              # Декоратор превращает класс в dataclass
 class VideoInfo:
-    """Информация о видео (Data Transfer Object pattern)"""
-    url: str                                    # URL видео на YouTube
-    title: str                                  # Название видео
-    duration: Optional[float] = None           # Длительность в секундах
-    language: Optional[str] = None             # Язык видео
+    """
+    Информация о видео (Data Transfer Object pattern)
+
+    Этот класс хранит основную информацию о видео с YouTube:
+    - URL адрес
+    - Название
+    - Длительность
+    - Язык
+
+    Data Transfer Object (DTO) - объект для передачи данных между слоями программы.
+    """
+    url: str                                            # URL адрес видео на YouTube (обязательный параметр)
+    title: str                                          # Название видео (обязательный параметр)
+    duration: Optional[float] = None                    # Длительность в секундах (необязательный, может быть None)
+    language: Optional[str] = None                      # Язык видео, например "ru" или "en" (необязательный)
 
     def sanitize_title(self) -> str:
-        """Очищает название от недопустимых символов для имени папки"""
-        import re
-        # Заменяем недопустимые символы на подчеркивание
+        """
+        Очищает название видео от недопустимых символов для имени папки
+
+        Что делает:
+            1. Заменяет запрещенные в Windows символы (<>:"/\|?*) на подчеркивание
+            2. Удаляет точки в конце названия
+            3. Ограничивает длину названия 200 символами
+            4. Убирает пробелы по краям
+
+        Возвращает:
+            Очищенное название, которое можно использовать как имя папки
+
+        Пример:
+            Если title = "Видео/Урок: Python"
+            Вернет: "Видео_Урок_ Python"
+        """
+        import re                                       # Импортируем модуль для работы с регулярными выражениями
+
+        # Шаг 1: Заменяем недопустимые символы на подчеркивание
+        # r'[<>:"/\\|?*]' - это регулярное выражение, которое находит любой из этих символов
+        # re.sub заменяет все найденные символы на '_'
         clean_title = re.sub(r'[<>:"/\\|?*]', '_', self.title)
-        # Удаляем точки в конце
+
+        # Шаг 2: Удаляем точки в конце
+        # rstrip('.') убирает все точки справа
         clean_title = clean_title.rstrip('.')
-        # Ограничиваем длину
+
+        # Шаг 3: Ограничиваем длину 200 символами
+        # [:200] берет только первые 200 символов
         clean_title = clean_title[:200]
-        return clean_title.strip()
+
+        # Шаг 4: Возвращаем результат, убирая пробелы по краям
+        return clean_title.strip()                      # strip() убирает пробелы слева и справа
 
 
-@dataclass
+# ============================================================================
+# КЛАСС: TranscriptionResult (Результат транскрибации)
+# ============================================================================
+
+@dataclass                                              # Декоратор превращает класс в dataclass
 class TranscriptionResult:
-    """Результат транскрибации (Data Transfer Object pattern)"""
-    text: str                                   # Полный текст транскрипции
-    segments: List[Dict]                        # Список сегментов с временными метками
-    language: str                               # Определенный язык
-    duration: float                             # Длительность аудио
+    """
+    Результат транскрибации речи (Data Transfer Object pattern)
+
+    Этот класс хранит результаты распознавания речи из видео:
+    - Полный текст
+    - Сегменты с временными метками
+    - Определенный язык
+    - Длительность
+
+    Создается классом WhisperTranscriber после обработки аудио.
+    """
+    text: str                                           # Полный текст всей транскрипции (обязательный)
+    segments: List[Dict]                                # Список словарей с сегментами и временными метками (обязательный)
+    language: str                                       # Определенный язык (например, "ru" или "en") (обязательный)
+    duration: float                                     # Длительность аудио в секундах (обязательный)
 
     def get_word_count(self) -> int:
-        """Возвращает количество слов в транскрипции"""
-        return len(self.text.split())
+        """
+        Подсчитывает количество слов в транскрипции
+
+        Что делает:
+            Разбивает текст по пробелам и считает количество слов
+
+        Возвращает:
+            Количество слов (целое число)
+
+        Пример:
+            Если text = "Привет мир как дела"
+            Вернет: 4
+        """
+        return len(self.text.split())                   # split() разбивает строку по пробелам, len() считает элементы
 
     def get_segment_count(self) -> int:
-        """Возвращает количество сегментов"""
-        return len(self.segments)
+        """
+        Подсчитывает количество сегментов в транскрипции
+
+        Что делает:
+            Возвращает количество временных сегментов
+
+        Возвращает:
+            Количество сегментов (целое число)
+
+        Пример:
+            Если segments = [{"start": 0, "end": 5}, {"start": 5, "end": 10}]
+            Вернет: 2
+        """
+        return len(self.segments)                       # len() возвращает количество элементов в списке
 
 
-@dataclass
+# ============================================================================
+# КЛАСС: ProcessingResult (Результат обработки видео)
+# ============================================================================
+
+@dataclass                                              # Декоратор превращает класс в dataclass
 class ProcessingResult:
-    """Результат обработки видео (Data Transfer Object pattern)"""
-    video_info: VideoInfo                       # Информация о видео
-    transcription: TranscriptionResult         # Результат транскрибации
-    output_folder: str                          # Папка с результатами
-    video_file: Optional[str] = None           # Путь к видео файлу
-    audio_file: Optional[str] = None           # Путь к аудио файлу
-    transcript_file: Optional[str] = None      # Путь к файлу транскрипции
+    """
+    Результат обработки одного видео (Data Transfer Object pattern)
+
+    Этот класс объединяет все результаты обработки видео:
+    - Информация о видео
+    - Результат транскрибации
+    - Пути к созданным файлам
+
+    Создается процессором VideoProcessor после полной обработки видео.
+    """
+    video_info: VideoInfo                               # Объект с информацией о видео (обязательный)
+    transcription: TranscriptionResult                  # Объект с результатом транскрибации (обязательный)
+    output_folder: str                                  # Путь к папке с результатами (обязательный)
+    video_file: Optional[str] = None                    # Путь к сохраненному видео файлу (необязательный)
+    audio_file: Optional[str] = None                    # Путь к сохраненному аудио файлу (необязательный)
+    transcript_file: Optional[str] = None               # Путь к файлу с текстом транскрипции (необязательный)
 
     def __str__(self) -> str:
-        """Красивое строковое представление результата"""
+        """
+        Создает красивое строковое представление результата
+
+        Что делает:
+            Форматирует информацию о результате в читаемый вид
+
+        Возвращает:
+            Многострочную строку с информацией о результате
+
+        Используется:
+            Когда вызывается str(result) или print(result)
+        """
         return f"""
 Результаты обработки:
   Видео: {self.video_info.title}
@@ -64,29 +172,129 @@ class ProcessingResult:
   Слов: {self.transcription.get_word_count()}
   Сегментов: {self.transcription.get_segment_count()}
   Длительность: {self.transcription.duration:.2f} сек
-"""
+"""                                                     # f-строка с переменными в {}, .2f = 2 знака после запятой
 
 
-@dataclass
+# ============================================================================
+# КЛАСС: ProcessingConfig (Конфигурация обработки)
+# ============================================================================
+
+@dataclass                                              # Декоратор превращает класс в dataclass
 class ProcessingConfig:
-    """Конфигурация обработки видео (Builder pattern можно применить)"""
-    model_size: str = "base"                    # Размер модели Whisper
-    language: Optional[str] = None              # Язык (None = автоопределение)
-    output_folder: str = "output"               # Основная папка для результатов
-    output_file: str = "transcript.txt"         # Имя файла транскрипции
-    include_timestamps: bool = False            # Включать временные метки
-    keep_video: bool = True                     # Сохранять видео файл
-    keep_audio: bool = True                     # Сохранять аудио файл
+    """
+    Конфигурация обработки видео (Builder pattern можно применить)
+
+    Этот класс хранит все настройки для обработки видео:
+    - Размер модели Whisper
+    - Язык для распознавания
+    - Настройки сохранения файлов
+    - Настройки форматирования
+    - Режим скачивания (новое!)
+
+    Все параметры имеют значения по умолчанию, поэтому можно
+    создать объект без аргументов: config = ProcessingConfig()
+    """
+    model_size: str = "base"                            # Размер модели Whisper (tiny/base/small/medium/large)
+    language: Optional[str] = None                      # Язык (None = автоопределение, "ru", "en" или "auto")
+    output_folder: str = "output"                       # Основная папка для сохранения результатов
+    output_file: str = "transcript.txt"                 # Имя файла для текста транскрипции
+    include_timestamps: bool = False                    # True = включать временные метки в транскрипцию
+
+    # Новые настройки для гибкого управления скачиванием
+    download_mode: str = "full_video"                   # Режим скачивания: full_video/video_no_audio/audio_only/transcription_only/all_files
+    keep_video: bool = True                             # True = сохранять видео файл (устаревший параметр, используйте download_mode)
+    keep_audio: bool = True                             # True = сохранять аудио файл (устаревший параметр, используйте download_mode)
+    video_no_audio: bool = False                        # True = скачивать видео без звуковой дорожки (только изображение)
 
     def validate(self) -> bool:
-        """Проверяет корректность конфигурации"""
-        valid_models = ["tiny", "base", "small", "medium", "large"]
-        if self.model_size not in valid_models:
-            raise ValueError(f"Неверный размер модели: {self.model_size}. "
-                           f"Допустимые: {', '.join(valid_models)}")
+        """
+        Проверяет корректность конфигурации
 
-        if self.language and self.language not in ["ru", "en", "auto"]:
+        Что делает:
+            1. Проверяет, что model_size имеет допустимое значение
+            2. Проверяет, что language имеет допустимое значение (если указан)
+            3. Проверяет, что download_mode имеет допустимое значение (новое!)
+            4. Автоматически настраивает keep_video и keep_audio на основе download_mode
+            5. Выбрасывает исключение ValueError, если настройки неверные
+
+        Возвращает:
+            True, если все настройки корректны
+
+        Выбрасывает исключение:
+            ValueError - если настройки неверные
+
+        Пример использования:
+            config = ProcessingConfig(model_size="invalid")
+            config.validate()  # Выбросит ValueError
+        """
+        # Список допустимых размеров моделей Whisper
+        valid_models = ["tiny", "base", "small", "medium", "large"]
+
+        # Проверяем, что выбранная модель есть в списке допустимых
+        if self.model_size not in valid_models:         # Если model_size не в списке
+            # Формируем строку с допустимыми значениями
+            valid_str = ', '.join(valid_models)         # Например: "tiny, base, small, medium, large"
+            # Выбрасываем исключение с описанием ошибки
+            raise ValueError(f"Неверный размер модели: {self.model_size}. "
+                           f"Допустимые: {valid_str}")
+
+        # Проверяем язык (если он указан, т.е. не None)
+        if self.language and self.language not in ["ru", "en", "auto"]:  # Если язык указан И он не в списке
+            # Выбрасываем исключение с описанием ошибки
             raise ValueError(f"Неверный язык: {self.language}. "
                            f"Допустимые: ru, en, auto или None")
 
-        return True
+        # Проверяем режим скачивания (новая проверка)
+        valid_modes = ["full_video", "video_no_audio", "audio_only", "transcription_only", "all_files"]
+        if self.download_mode not in valid_modes:       # Если download_mode не в списке
+            # Формируем строку с допустимыми значениями
+            valid_modes_str = ', '.join(valid_modes)    # Например: "full_video, video_no_audio, ..."
+            # Выбрасываем исключение с описанием ошибки
+            raise ValueError(f"Неверный режим скачивания: {self.download_mode}. "
+                           f"Допустимые: {valid_modes_str}")
+
+        # Автоматически настраиваем keep_video и keep_audio на основе download_mode
+        self._apply_download_mode()
+
+        # Если все проверки прошли успешно
+        return True                                     # Возвращаем True (конфигурация корректна)
+
+    def _apply_download_mode(self) -> None:
+        """
+        Применяет настройки на основе выбранного режима скачивания
+
+        Что делает:
+            Автоматически устанавливает значения keep_video, keep_audio и video_no_audio
+            на основе выбранного download_mode
+
+        Режимы:
+            - full_video: видео со звуком + транскрипция
+            - video_no_audio: видео без звука + транскрипция
+            - audio_only: только аудио + транскрипция
+            - transcription_only: только транскрипция (файлы удаляются)
+            - all_files: все файлы (видео + аудио + транскрипция)
+        """
+        if self.download_mode == "full_video":          # Полное видео со звуком
+            self.keep_video = True                      # Сохраняем видео
+            self.keep_audio = False                     # Не сохраняем отдельное аудио
+            self.video_no_audio = False                 # Видео со звуком
+
+        elif self.download_mode == "video_no_audio":    # Видео без звуковой дорожки
+            self.keep_video = True                      # Сохраняем видео
+            self.keep_audio = False                     # Не сохраняем отдельное аудио
+            self.video_no_audio = True                  # Видео БЕЗ звука
+
+        elif self.download_mode == "audio_only":        # Только аудио файл
+            self.keep_video = False                     # Не сохраняем видео
+            self.keep_audio = True                      # Сохраняем аудио
+            self.video_no_audio = False                 # Не применимо
+
+        elif self.download_mode == "transcription_only": # Только транскрипция
+            self.keep_video = False                     # Не сохраняем видео
+            self.keep_audio = False                     # Не сохраняем аудио
+            self.video_no_audio = False                 # Не применимо
+
+        elif self.download_mode == "all_files":         # Все файлы
+            self.keep_video = True                      # Сохраняем видео
+            self.keep_audio = True                      # Сохраняем аудио
+            self.video_no_audio = False                 # Видео со звуком

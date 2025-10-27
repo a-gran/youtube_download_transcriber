@@ -56,15 +56,26 @@ VIDEO_URLS = [
 MODEL_SIZE = "base"  # tiny, base, small, medium, large
 LANGUAGE = None      # None, "ru", "en"
 
-# Что сохранять
-KEEP_VIDEO = True
-KEEP_AUDIO = True
+# 🆕 НОВОЕ! Режим скачивания (выберите один):
+DOWNLOAD_MODE = "full_video"  # full_video / video_no_audio / audio_only / transcription_only / all_files
+
+# Дополнительные настройки
 INCLUDE_TIMESTAMPS = False
 
 # Папки и файлы
 OUTPUT_FOLDER = "output"
 OUTPUT_FILE = "transcript.txt"
 ```
+
+### 🆕 Доступные режимы скачивания:
+
+- `full_video` - Видео со звуком + транскрипция (рекомендуется)
+- `video_no_audio` - Видео БЕЗ звука + транскрипция (экономия места)
+- `audio_only` - Только аудио + транскрипция
+- `transcription_only` - Только транскрипция (минимум места)
+- `all_files` - Все файлы (видео + аудио + транскрипция)
+
+📖 **Подробнее:** См. [DOWNLOAD_MODES_GUIDE.md](../DOWNLOAD_MODES_GUIDE.md)
 
 ---
 
@@ -84,8 +95,17 @@ python main.py
 
 ## Результат
 
-После выполнения вы получите:
+После выполнения вы получите (зависит от выбранного `DOWNLOAD_MODE`):
 
+### Режим `full_video` (по умолчанию):
+```
+output/
+└── Название_Видео/
+    ├── transcript.txt  # Текст транскрипции
+    └── video.mp4       # Видео со звуком
+```
+
+### Режим `all_files`:
 ```
 output/
 └── Название_Видео/
@@ -93,6 +113,8 @@ output/
     ├── video.mp4       # Видео со звуком
     └── audio.mp3       # Аудио дорожка
 ```
+
+📖 **Подробнее о всех режимах:** См. [DOWNLOAD_MODES_GUIDE.md](../DOWNLOAD_MODES_GUIDE.md)
 
 ---
 

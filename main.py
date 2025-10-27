@@ -1,94 +1,217 @@
 #!/usr/bin/env python3
 """
-YouTube to Text Converter - ООП версия
+YouTube to Text Converter - ООП версия (объектно-ориентированная версия)
 Главный файл для запуска приложения
+
+Этот файл является точкой входа в программу. Когда вы запускаете программу,
+выполняется именно этот файл.
 
 Архитектура основана на паттернах проектирования:
 - Strategy: для загрузчиков, транскрибаторов и менеджеров файлов
-- Observer: для отслеживания прогресса
-- Facade: для упрощения взаимодействия
-- DTO (Data Transfer Object): для передачи данных
+- Observer: для отслеживания прогресса обработки
+- Facade: для упрощения взаимодействия с системой
+- Dependency Injection: для внедрения зависимостей
+- DTO (Data Transfer Object): для передачи данных между компонентами
 """
 
-import sys                                              # Системные функции (для exit)
-from models import ProcessingConfig                     # Импортируем класс конфигурации
-from downloaders import YouTubeDownloader               # Импортируем загрузчик YouTube
-from transcribers import WhisperTranscriber             # Импортируем транскрибатор Whisper
-from file_manager import LocalFileManager               # Импортируем менеджер файлов
-from observers import ConsoleProgressObserver, StatisticsObserver  # Импортируем наблюдателей
-from processor import VideoProcessor                    # Импортируем главный процессор (Facade)
+# ============================================================================
+# ИМПОРТЫ
+# ============================================================================
+
+import sys                                              # Модуль sys для системных функций (например, sys.exit для выхода из программы)
+from typing import List                                 # List для аннотации типа "список"
+from models import ProcessingConfig, ProcessingResult   # Импортируем классы: конфигурация обработки и результат обработки
+from downloaders import YouTubeDownloader               # Импортируем класс для скачивания видео с YouTube
+from transcribers import WhisperTranscriber             # Импортируем класс для распознавания речи через Whisper
+from file_manager import LocalFileManager               # Импортируем класс для управления файлами
+from observers import ConsoleProgressObserver, StatisticsObserver  # Импортируем наблюдателей (выводят прогресс и статистику)
+from processor import VideoProcessor                    # Импортируем главный процессор (координирует всю работу)
 
 
-def main():
-    """Главная функция приложения"""
-    # Импортируем конфигурацию из config.py
-    try:                                                # Пытаемся импортировать config
-        import config                                   # Импортируем файл config.py
-    except ImportError:                                 # Если файл не найден
-        print("=" * 70)                                 # Выводим разделитель
+# ============================================================================
+# ФУНКЦИЯ: main (главная функция программы)
+# ============================================================================
+
+def main() -> None:
+    """
+    Главная функция приложения - точка входа в программу
+
+    Сигнатура функции (подробно):
+        def - ключевое слово для объявления функции
+        main - имя функции (по соглашению, главная функция называется main)
+        () - круглые скобки означают, что функция НЕ принимает параметров
+        -> None - стрелка показывает, что функция ничего НЕ возвращает
+
+    Что делает эта функция:
+        1. Загружает настройки из файла config.py
+        2. Создает все необходимые объекты (загрузчик, транскрибатор, менеджер файлов)
+        3. Создает процессор и подключает к нему наблюдателей
+        4. Запускает обработку видео
+        5. Обрабатывает ошибки, если они возникают
+
+    Паттерны, используемые в этой функции:
+        - Dependency Injection: мы создаем зависимости снаружи и передаем их в процессор
+        - Observer: подключаем наблюдателей для отслеживания прогресса
+        - Facade: используем VideoProcessor как единую точку входа для обработки
+    """
+
+    # ========================================================================
+    # ШАГ 1: Импортируем настройки из файла config.py
+    # ========================================================================
+
+    try:                                                # Блок try пытается выполнить код, который может вызвать ошибку
+        import config                                   # Импортируем файл config.py с настройками программы
+                                                        # config.py должен находиться в той же папке, что и main.py
+    except ImportError:                                 # except ImportError перехватывает ошибку импорта (если файл не найден)
+        # Если файл config.py не найден, выводим подробную инструкцию
+        print("=" * 70)                                 # Выводим линию из 70 знаков "=" (разделитель)
         print("ОШИБКА: Файл config.py не найден!")     # Сообщение об ошибке
-        print("=" * 70)                                 # Выводим разделитель
-        print("\nСоздайте файл config.py в той же папке, что и этот скрипт.")  # Инструкция
-        print("Пример содержимого config.py:")         # Заголовок примера
-        print("\nVIDEO_URLS = ['https://youtu.be/kW4KKt_AFk4']")  # Пример: список URL
-        print("MODEL_SIZE = 'base'")                    # Пример: размер модели
-        print("LANGUAGE = None")                        # Пример: язык (автоопределение)
-        print("OUTPUT_FILE = 'transcript.txt'")         # Пример: имя файла результата
-        print("INCLUDE_TIMESTAMPS = False")             # Пример: временные метки
-        print("KEEP_VIDEO = True")                      # Пример: сохранять видео
-        print("KEEP_AUDIO = True")                      # Пример: сохранять аудио
-        print("OUTPUT_FOLDER = 'output'")               # Пример: папка для результатов
-        print("\n" + "=" * 70)                          # Выводим разделитель
-        sys.exit(1)                                     # Выходим с кодом ошибки 1
+        print("=" * 70)                                 # Выводим линию-разделитель
+        print("\nСоздайте файл config.py в той же папке, что и этот скрипт.")  # Инструкция для пользователя
+        print("Пример содержимого config.py:")         # Заголовок для примера
 
-    # Создаем конфигурацию (можно использовать Builder pattern)
-    processing_config = ProcessingConfig(               # Создаем объект конфигурации
-        model_size=config.MODEL_SIZE,                   # Передаем размер модели из config
-        language=config.LANGUAGE,                       # Передаем язык из config
-        output_folder=config.OUTPUT_FOLDER,             # Передаем папку для результатов
-        output_file=config.OUTPUT_FILE,                 # Передаем имя файла транскрипции
-        include_timestamps=config.INCLUDE_TIMESTAMPS,   # Передаем флаг временных меток
-        keep_video=config.KEEP_VIDEO,                   # Передаем флаг сохранения видео
-        keep_audio=config.KEEP_AUDIO                    # Передаем флаг сохранения аудио
+        # Выводим пример содержимого файла config.py
+        print("\nVIDEO_URLS = ['https://youtu.be/kW4KKt_AFk4']")  # Пример: список URL видео
+        print("MODEL_SIZE = 'base'")                    # Пример: размер модели Whisper (tiny/base/small/medium/large)
+        print("LANGUAGE = None")                        # Пример: язык (None = автоопределение)
+        print("OUTPUT_FILE = 'transcript.txt'")         # Пример: имя файла для сохранения текста
+        print("INCLUDE_TIMESTAMPS = False")             # Пример: включать ли временные метки
+        print("KEEP_VIDEO = True")                      # Пример: сохранять ли видео файл
+        print("KEEP_AUDIO = True")                      # Пример: сохранять ли аудио файл
+        print("OUTPUT_FOLDER = 'output'")               # Пример: папка для сохранения результатов
+        print(f"\n{'=' * 70}")                          # Выводим линию-разделитель
+
+        sys.exit(1)                                     # sys.exit(1) завершает программу с кодом ошибки 1
+                                                        # Код 1 означает "программа завершилась с ошибкой"
+                                                        # Код 0 означал бы "программа завершилась успешно"
+
+    # ========================================================================
+    # ШАГ 2: Создаем объект конфигурации
+    # ========================================================================
+
+    # Создаем объект ProcessingConfig со всеми настройками из config.py
+    processing_config: ProcessingConfig = ProcessingConfig(  # ProcessingConfig - класс с настройками обработки
+        model_size=config.MODEL_SIZE,                   # Размер модели Whisper (из config.py)
+        language=config.LANGUAGE,                       # Язык для распознавания (из config.py)
+        output_folder=config.OUTPUT_FOLDER,             # Папка для сохранения результатов (из config.py)
+        output_file=config.OUTPUT_FILE,                 # Имя файла транскрипции (из config.py)
+        include_timestamps=config.INCLUDE_TIMESTAMPS,   # Включать ли временные метки (из config.py)
+        download_mode=config.DOWNLOAD_MODE,             # Режим скачивания: full_video/video_no_audio/audio_only/transcription_only/all_files (НОВОЕ!)
+        # Примечание: keep_video и keep_audio будут автоматически установлены на основе download_mode
     )
+    # Примечание: Здесь используется паттерн Builder (можно было бы реализовать явно)
 
-    # Создаем компоненты (Dependency Injection pattern)
-    downloader = YouTubeDownloader()                    # Создаем загрузчик YouTube (Strategy)
-    transcriber = WhisperTranscriber(config.MODEL_SIZE) # Создаем транскрибатор Whisper (Strategy)
-    file_manager = LocalFileManager()                   # Создаем менеджер файлов (Strategy)
+    # ========================================================================
+    # ШАГ 3: Создаем компоненты системы (Dependency Injection)
+    # ========================================================================
 
-    # Создаем процессор (Facade pattern)
-    processor = VideoProcessor(                         # Создаем главный процессор (Facade)
-        downloader=downloader,                          # Внедряем зависимость: загрузчик
-        transcriber=transcriber,                        # Внедряем зависимость: транскрибатор
-        file_manager=file_manager,                      # Внедряем зависимость: менеджер файлов
-        config=processing_config                        # Внедряем зависимость: конфигурация
+    # Создаем загрузчик видео с YouTube
+    downloader: YouTubeDownloader = YouTubeDownloader()  # YouTubeDownloader - класс для скачивания с YouTube
+                                                        # Это реализация интерфейса IDownloader (Strategy pattern)
+
+    # Создаем транскрибатор (распознаватель речи) на основе Whisper
+    transcriber: WhisperTranscriber = WhisperTranscriber(config.MODEL_SIZE)  # WhisperTranscriber - класс для распознавания речи
+                                                        # Передаем размер модели в конструктор
+                                                        # Это реализация интерфейса ITranscriber (Strategy pattern)
+
+    # Создаем менеджер файлов для сохранения результатов
+    file_manager: LocalFileManager = LocalFileManager()  # LocalFileManager - класс для работы с файлами
+                                                        # Это реализация интерфейса IFileManager (Strategy pattern)
+
+    # ========================================================================
+    # ШАГ 4: Создаем главный процессор (Facade pattern)
+    # ========================================================================
+
+    # Создаем VideoProcessor - главный координатор всей обработки
+    processor: VideoProcessor = VideoProcessor(         # VideoProcessor - фасад, упрощающий работу со всей системой
+        downloader=downloader,                          # Внедряем зависимость: загрузчик (Dependency Injection)
+        transcriber=transcriber,                        # Внедряем зависимость: транскрибатор (Dependency Injection)
+        file_manager=file_manager,                      # Внедряем зависимость: менеджер файлов (Dependency Injection)
+        config=processing_config                        # Внедряем зависимость: конфигурация (Dependency Injection)
     )
+    # Паттерн Facade: VideoProcessor скрывает сложность взаимодействия между компонентами
+    # Паттерн Dependency Injection: мы создаем зависимости снаружи и передаем их внутрь
 
-    # Подписываем наблюдателей (Observer pattern)
-    console_observer = ConsoleProgressObserver()        # Создаем наблюдателя для консольного вывода
-    statistics_observer = StatisticsObserver()          # Создаем наблюдателя для сбора статистики
+    # ========================================================================
+    # ШАГ 5: Подписываем наблюдателей (Observer pattern)
+    # ========================================================================
 
-    processor.attach_observer(console_observer)         # Подписываем консольного наблюдателя
-    processor.attach_observer(statistics_observer)      # Подписываем наблюдателя статистики
+    # Создаем наблюдателя для вывода прогресса в консоль
+    console_observer: ConsoleProgressObserver = ConsoleProgressObserver()  # Наблюдатель, который выводит информацию в консоль
+                                                        # Реализует интерфейс IProgressObserver
 
-    # Выводим информацию о настройках
-    print(f"\nНастройки загружены из файла config.py") # Информируем о загрузке конфига
-    print(f"Модель: {config.MODEL_SIZE}")               # Выводим размер модели
-    print(f"Язык: {'автоопределение' if config.LANGUAGE is None else config.LANGUAGE}")  # Выводим язык
-    print(f"Количество видео для обработки: {len(config.VIDEO_URLS)}")  # Выводим количество видео
+    # Создаем наблюдателя для сбора статистики
+    statistics_observer: StatisticsObserver = StatisticsObserver()  # Наблюдатель, который собирает статистику обработки
+                                                        # Реализует интерфейс IProgressObserver
 
-    # Обрабатываем видео
-    try:                                                # Обрабатываем возможные ошибки
-        results = processor.process_videos(config.VIDEO_URLS)  # Запускаем обработку всех видео
+    # Подписываем наблюдателей на события процессора
+    processor.attach_observer(console_observer)         # Подключаем консольного наблюдателя к процессору
+                                                        # Теперь console_observer будет получать уведомления о событиях
+    processor.attach_observer(statistics_observer)      # Подключаем наблюдателя статистики к процессору
+                                                        # Теперь statistics_observer будет получать уведомления о событиях
 
-        # Результаты уже выведены наблюдателями
-        # Можно дополнительно сохранить в лог или базу данных
+    # Паттерн Observer: процессор уведомляет всех наблюдателей о событиях
+    # Можно легко добавить новых наблюдателей (email, лог-файл, GUI и т.д.)
 
-    except Exception as e:                              # Перехватываем любые исключения
+    # ========================================================================
+    # ШАГ 6: Выводим информацию о настройках
+    # ========================================================================
+
+    print(f"\nНастройки загружены из файла config.py") # Информируем пользователя о загрузке конфигурации
+    print(f"Модель: {config.MODEL_SIZE}")               # Выводим размер модели Whisper
+    # Используем тернарный оператор для вывода языка
+    print(f"Язык: {'автоопределение' if config.LANGUAGE is None else config.LANGUAGE}")
+                                                        # Если LANGUAGE равен None, выводим "автоопределение"
+                                                        # Иначе выводим значение LANGUAGE
+    print(f"Количество видео для обработки: {len(config.VIDEO_URLS)}")  # Выводим количество видео в списке
+                                                        # len() возвращает длину списка
+
+    # ========================================================================
+    # ШАГ 7: Обрабатываем видео
+    # ========================================================================
+
+    try:                                                # Блок try пытается выполнить код, который может вызвать ошибку
+        # Запускаем обработку всех видео из списка VIDEO_URLS
+        results: List[ProcessingResult] = processor.process_videos(config.VIDEO_URLS)
+                                                        # process_videos принимает список URL
+                                                        # Возвращает список объектов ProcessingResult
+                                                        # Каждый результат содержит информацию об обработанном видео
+
+        # Результаты уже выведены наблюдателями (ConsoleProgressObserver и StatisticsObserver)
+        # Здесь можно дополнительно:
+        # - Сохранить результаты в лог-файл
+        # - Сохранить результаты в базу данных
+        # - Отправить email с результатами
+        # - И т.д.
+
+    except Exception as e:                              # except Exception перехватывает ВСЕ виды исключений (ошибок)
+                                                        # as e сохраняет объект исключения в переменную e
         print(f"\n❌ Критическая ошибка: {e}")          # Выводим сообщение об ошибке
-        sys.exit(1)                                     # Выходим с кодом ошибки 1
+                                                        # {e} выведет текст ошибки
+        sys.exit(1)                                     # Завершаем программу с кодом ошибки 1
 
 
-if __name__ == "__main__":                             # Проверяем, запущен ли скрипт напрямую
-    main()                                              # Вызываем главную функцию
+# ============================================================================
+# ТОЧКА ВХОДА В ПРОГРАММУ
+# ============================================================================
+
+if __name__ == "__main__":                             # Эта конструкция проверяет, запущен ли файл напрямую
+                                                        # __name__ - специальная переменная Python
+                                                        # Если файл запущен напрямую: __name__ == "__main__"
+                                                        # Если файл импортирован: __name__ == "main" (имя модуля)
+
+    main()                                              # Вызываем главную функцию main()
+                                                        # Здесь начинается выполнение программы
+
+# Объяснение конструкции if __name__ == "__main__":
+# ============================================
+# Эта конструкция нужна, чтобы код в блоке выполнялся ТОЛЬКО когда файл
+# запускается напрямую (python main.py), но НЕ выполнялся, когда файл
+# импортируется в другой модуль (import main).
+#
+# Пример:
+#   python main.py          → main() выполнится
+#   import main             → main() НЕ выполнится
+#
+# Это стандартная практика в Python для создания модулей, которые можно
+# как запускать, так и импортировать.
